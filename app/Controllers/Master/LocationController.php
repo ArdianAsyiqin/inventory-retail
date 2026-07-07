@@ -60,24 +60,22 @@ class LocationController extends BaseController
 }
 
     public function update($id)
-    {
-        $rules = $this->model->getValidationRules();
-        $rules['code'] = "required|max_length[50]|is_unique[location.code,id,{$id}]";
-        if (!$this->validate($rules)) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
-        }
-        $this->model->update($id, [
-            'code'          => $this->request->getPost('code'),
-            'name'          => $this->request->getPost('name'),
-            'location_type' => $this->request->getPost('location_type'),
-            'parent_id'     => $this->request->getPost('parent_id') ?: null,
-            'capacity'      => $this->request->getPost('capacity') ?: null,
-            'min_stock'     => $this->request->getPost('min_stock') ?: 0,
-            'max_stock'     => $this->request->getPost('max_stock') ?: null,
-            'is_active'     => $this->request->getPost('is_active') ?? 1,
-        ]);
-        return redirect()->to('/master/location')->with('success', 'Lokasi berhasil diperbarui.');
+{
+    $rules = $this->model->getValidationRules();
+    $rules['code'] = "required|max_length[50]|is_unique[supplier.code,id,{$id}]";
+    if (!$this->validate($rules)) {
+        return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
     }
+    $this->model->update($id, [
+        'code'           => $this->request->getPost('code'),
+        'name'           => $this->request->getPost('name'),
+        'contact_person' => $this->request->getPost('contact_person'),
+        'phone'          => $this->request->getPost('phone'),
+        'address'        => $this->request->getPost('address'),
+        'is_active'      => (int) $this->request->getPost('is_active'),
+    ]);
+    return redirect()->to('/master/supplier')->with('success', 'Supplier berhasil diperbarui.');
+}
 
     public function delete($id)
     {

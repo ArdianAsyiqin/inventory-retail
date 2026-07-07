@@ -12,6 +12,7 @@
             width: 240px; min-height: 100vh;
             background: #1e2a3a; color: #cdd5e0;
             position: fixed; top: 0; left: 0;
+            overflow-y: auto;
         }
         .sidebar .brand {
             padding: 20px; font-size: 1.1rem;
@@ -58,23 +59,30 @@
     </a>
 
     <div class="nav-label">Master Data</div>
-    <a href="/master/supplier" class="<?= str_contains(uri_string(), 'supplier') ? 'active' : '' ?>">
+    <a href="/master/supplier" class="<?= str_contains(uri_string(), 'master/supplier') ? 'active' : '' ?>">
         <i class="bi bi-truck"></i> Supplier
     </a>
-    <a href="/master/category" class="<?= str_contains(uri_string(), 'category') ? 'active' : '' ?>">
+    <a href="/master/category" class="<?= str_contains(uri_string(), 'master/category') ? 'active' : '' ?>">
         <i class="bi bi-tags"></i> Kategori
     </a>
-    <a href="/master/product" class="<?= str_contains(uri_string(), 'product') ? 'active' : '' ?>">
+    <a href="/master/product" class="<?= str_contains(uri_string(), 'master/product') ? 'active' : '' ?>">
         <i class="bi bi-box"></i> Produk
     </a>
-    <a href="/master/location" class="<?= str_contains(uri_string(), 'location') ? 'active' : '' ?>">
+    <a href="/master/location" class="<?= str_contains(uri_string(), 'master/location') ? 'active' : '' ?>">
         <i class="bi bi-geo-alt"></i> Lokasi
     </a>
+
+    <div class="nav-label">Pembelian</div>
     <a href="/purchasing/po" class="<?= str_contains(uri_string(), 'purchasing/po') ? 'active' : '' ?>">
-         <i class="bi bi-cart-plus"></i> Purchase Order
+        <i class="bi bi-cart-plus"></i> Purchase Order
     </a>
-    <a href="/purchasing/receiving" class="<?= str_contains(uri_string(), 'receiving') ? 'active' : '' ?>">
+    <a href="/purchasing/receiving" class="<?= str_contains(uri_string(), 'purchasing/receiving') ? 'active' : '' ?>">
         <i class="bi bi-inbox-fill"></i> Penerimaan
+    </a>
+
+    <div class="nav-label">Inventaris</div>
+    <a href="/inventory/stok" class="<?= str_contains(uri_string(), 'inventory/stok') ? 'active' : '' ?>">
+        <i class="bi bi-stack"></i> Status Stok
     </a>
     <a href="/inventory/transfer" class="<?= str_contains(uri_string(), 'inventory/transfer') ? 'active' : '' ?>">
         <i class="bi bi-arrow-left-right"></i> Transfer Stok
@@ -84,10 +92,9 @@
     </a>
 
     <div class="nav-label">Transaksi</div>
-    <a href="#"><i class="bi bi-cart-plus"></i> Purchase Order</a>
-    <a href="#"><i class="bi bi-inbox-fill"></i> Penerimaan</a>
-    <a href="#"><i class="bi bi-arrow-left-right"></i> Transfer Stok</a>
-    <a href="#"><i class="bi bi-bag-check"></i> Penjualan</a>
+    <a href="/sales" class="<?= str_contains(uri_string(), 'sales') ? 'active' : '' ?>">
+        <i class="bi bi-bag-check"></i> Penjualan
+    </a>
 
     <div class="nav-label">Akun</div>
     <a href="/logout"><i class="bi bi-box-arrow-right"></i> Logout</a>

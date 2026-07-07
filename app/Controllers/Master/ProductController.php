@@ -64,24 +64,22 @@ class ProductController extends BaseController
 }
 
     public function update($id)
-    {
-        $rules = $this->model->getValidationRules();
-        $rules['sku'] = "required|max_length[50]|is_unique[product.sku,id,{$id}]";
-        if (!$this->validate($rules)) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
-        }
-        $this->model->update($id, [
-            'sku'         => $this->request->getPost('sku'),
-            'barcode'     => $this->request->getPost('barcode') ?: null,
-            'name'        => $this->request->getPost('name'),
-            'category_id' => $this->request->getPost('category_id') ?: null,
-            'unit'        => $this->request->getPost('unit'),
-            'price_cost'  => $this->request->getPost('price_cost') ?: 0,
-            'price_sell'  => $this->request->getPost('price_sell') ?: 0,
-            'is_active'   => $this->request->getPost('is_active') ?? 1,
-        ]);
-        return redirect()->to('/master/product')->with('success', 'Produk berhasil diperbarui.');
+{
+    $rules = $this->model->getValidationRules();
+    $rules['code'] = "required|max_length[50]|is_unique[supplier.code,id,{$id}]";
+    if (!$this->validate($rules)) {
+        return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
     }
+    $this->model->update($id, [
+        'code'           => $this->request->getPost('code'),
+        'name'           => $this->request->getPost('name'),
+        'contact_person' => $this->request->getPost('contact_person'),
+        'phone'          => $this->request->getPost('phone'),
+        'address'        => $this->request->getPost('address'),
+        'is_active'      => (int) $this->request->getPost('is_active'),
+    ]);
+    return redirect()->to('/master/supplier')->with('success', 'Supplier berhasil diperbarui.');
+}
 
     public function delete($id)
     {

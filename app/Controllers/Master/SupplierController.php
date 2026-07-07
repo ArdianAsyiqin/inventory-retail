@@ -40,35 +40,34 @@ class SupplierController extends BaseController
 
     public function edit($id)
 {
-    $category = $this->model->find($id);
-    if (!$category) {
-        return redirect()->to('/master/category')->with('error', 'Kategori tidak ditemukan.');
+    $supplier = $this->model->find($id);
+    if (!$supplier) {
+        return redirect()->to('/master/supplier')->with('error', 'Supplier tidak ditemukan.');
     }
 
-    return view('master/category/form', [
-        'title'      => 'Edit Kategori',
-        'category'   => $category,
-        'categories' => $this->model->where('id !=', $id)->findAll(),
+    return view('master/supplier/form', [
+        'title'    => 'Edit Supplier',
+        'supplier' => $supplier,
     ]);
 }
 
-    public function update($id)
-    {
-        $rules = $this->model->getValidationRules();
-        $rules['code'] = "required|max_length[50]|is_unique[supplier.code,id,{$id}]";
-        if (!$this->validate($rules)) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
-        }
-        $this->model->update($id, [
-            'code'           => $this->request->getPost('code'),
-            'name'           => $this->request->getPost('name'),
-            'contact_person' => $this->request->getPost('contact_person'),
-            'phone'          => $this->request->getPost('phone'),
-            'address'        => $this->request->getPost('address'),
-            'is_active'      => $this->request->getPost('is_active') ?? 1,
-        ]);
-        return redirect()->to('/master/supplier')->with('success', 'Supplier berhasil diperbarui.');
+public function update($id)
+{
+    $rules = $this->model->getValidationRules();
+    $rules['code'] = "required|max_length[50]|is_unique[supplier.code,id,{$id}]";
+    if (!$this->validate($rules)) {
+        return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
     }
+    $this->model->update($id, [
+        'code'           => $this->request->getPost('code'),
+        'name'           => $this->request->getPost('name'),
+        'contact_person' => $this->request->getPost('contact_person'),
+        'phone'          => $this->request->getPost('phone'),
+        'address'        => $this->request->getPost('address'),
+        'is_active'      => (int) $this->request->getPost('is_active'),
+    ]);
+    return redirect()->to('/master/supplier')->with('success', 'Supplier berhasil diperbarui.');
+}
 
     public function delete($id)
     {

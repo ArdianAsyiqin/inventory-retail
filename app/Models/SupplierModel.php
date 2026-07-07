@@ -8,9 +8,9 @@ class SupplierModel extends Model
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';
     protected $allowedFields = ['code', 'name', 'contact_person', 'phone', 'address', 'is_active'];
-    protected $useTimestamps = true;
+    protected $useTimestamps = false;
     protected $createdField  = 'created_at';
-    protected $updatedField  = '';
+    protected $updatedField  = 'updated_at';
 
     protected $validationRules = [
         'code' => 'required|max_length[50]|is_unique[supplier.code,id,{id}]',

@@ -7,12 +7,11 @@ use App\Models\PickingListModel;
 use App\Models\PickingDetailModel;
 use App\Models\ProductModel;
 use App\Models\LocationModel;
-use App\Models\InventoryModel;
 
 class TransferController extends BaseController
 {
     protected $model, $detailModel, $pickingModel, $pickingDetailModel;
-    protected $productModel, $locationModel, $inventoryModel;
+    protected $productModel, $locationModel;
 
     public function __construct()
     {
@@ -22,24 +21,28 @@ class TransferController extends BaseController
         $this->pickingDetailModel = new PickingDetailModel();
         $this->productModel       = new ProductModel();
         $this->locationModel      = new LocationModel();
-        $this->inventoryModel     = new InventoryModel();
+        helper('role');
     }
 
     // ── Transfer Request ──────────────────────────────────────
 
     public function index()
     {
+        // Hitung pending untuk notifikasi
+        $pending_count = $this->model->where('status', 'PENDING')->countAllResults();
+
         return view('inventory/transfer/index', [
-            'title'     => 'Transfer Request',
-            'transfers' => $this->model->getAllWithStore(),
+            'title'         => 'Transfer Request',
+            'transfers'     => $this->model->getAllWithStore(),
+            'pending_count' => $pending_count,
         ]);
     }
 
     public function create()
     {
         return view('inventory/transfer/form', [
-            'title'     => 'Buat Transfer Request',
-            'products'  => $this->productModel->where('is_active', 1)->findAll(),
+            'title'      => 'Buat Transfer Request',
+            'products'   => $this->productModel->where('is_active', 1)->findAll(),
             'warehouses' => $this->locationModel->whereIn('location_type', ['WAREHOUSE'])->findAll(),
             'shelves'    => $this->locationModel->whereIn('location_type', ['SHELF', 'BIN'])->findAll(),
         ]);
@@ -87,25 +90,41 @@ class TransferController extends BaseController
             return redirect()->back()->with('error', 'Gagal menyimpan transfer request.');
         }
 
-        return redirect()->to('/inventory/transfer')->with('success', "Transfer Request {$requestNumber} berhasil dibuat.");
+        return redirect()->to('/inventory/transfer')
+                         ->with('success', "Transfer Request {$requestNumber} berhasil dibuat. Menunggu persetujuan Manager.");
     }
 
     public function show($id)
     {
         $tr = $this->model->getWithDetails($id);
-        if (!$tr) return redirect()->to('/inventory/transfer')->with('error', 'Data tidak ditemukan.');
+        if (!$tr) {
+            return redirect()->to('/inventory/transfer')->with('error', 'Data tidak ditemukan.');
+        }
 
         $picking = $this->pickingModel->where('transfer_request_id', $id)->first();
+
+        // Riwayat approval
+        $db = \Config\Database::connect();
+        $logs = $db->table('transfer_approval_log tal')
+            ->select('tal.*, u.name AS actor_name')
+            ->join('users u', 'u.id = tal.user_id', 'left')
+            ->where('tal.transfer_request_id', $id)
+            ->orderBy('tal.created_at', 'ASC')
+            ->get()->getResultArray();
 
         return view('inventory/transfer/show', [
             'title'   => 'Detail Transfer: ' . $tr['request_number'],
             'tr'      => $tr,
             'picking' => $picking,
+            'logs'    => $logs,
         ]);
     }
 
     public function approve($id)
     {
+        // Hanya manager yang bisa approve
+        require_role('manager', 'admin_gudang');
+
         $tr = $this->model->find($id);
         if (!$tr || $tr['status'] !== 'PENDING') {
             return redirect()->back()->with('error', 'Transfer tidak bisa disetujui.');
@@ -114,8 +133,17 @@ class TransferController extends BaseController
         $db = \Config\Database::connect();
         $db->transStart();
 
-        // Update status transfer
+        // Update status
         $this->model->update($id, ['status' => 'APPROVED']);
+
+        // Catat log approval
+        $db->table('transfer_approval_log')->insert([
+            'transfer_request_id' => $id,
+            'user_id'             => session()->get('user_id'),
+            'action'              => 'APPROVED',
+            'notes'               => 'Disetujui oleh ' . session()->get('user_name'),
+            'created_at'          => date('Y-m-d H:i:s'),
+        ]);
 
         // Buat picking list otomatis
         $pickNumber = $this->pickingModel->generatePickNumber();
@@ -126,7 +154,7 @@ class TransferController extends BaseController
             'assigned_to'         => session()->get('user_id'),
         ], true);
 
-        // Buat picking detail dari transfer detail
+        // Buat picking detail
         $details = $this->detailModel->where('transfer_request_id', $id)->findAll();
         foreach ($details as $d) {
             $this->pickingDetailModel->insert([
@@ -139,19 +167,46 @@ class TransferController extends BaseController
             ]);
         }
 
-        // Update status transfer ke IN_PICKING
+        // Update status ke IN_PICKING
         $this->model->update($id, ['status' => 'IN_PICKING']);
 
         $db->transComplete();
 
         return redirect()->to("/inventory/transfer/show/{$id}")
-                         ->with('success', "Picking List {$pickNumber} berhasil dibuat.");
+                         ->with('success', "Transfer disetujui. Picking List {$pickNumber} berhasil dibuat.");
+    }
+
+    public function reject($id)
+    {
+        // Hanya manager yang bisa reject
+        require_role('manager', 'admin_gudang');
+
+        $tr = $this->model->find($id);
+        if (!$tr || $tr['status'] !== 'PENDING') {
+            return redirect()->back()->with('error', 'Transfer tidak bisa ditolak.');
+        }
+
+        $notes = $this->request->getPost('reject_notes') ?? 'Ditolak oleh manager';
+
+        $db = \Config\Database::connect();
+        $this->model->update($id, ['status' => 'CANCELLED']);
+
+        $db->table('transfer_approval_log')->insert([
+            'transfer_request_id' => $id,
+            'user_id'             => session()->get('user_id'),
+            'action'              => 'REJECTED',
+            'notes'               => $notes,
+            'created_at'          => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to('/inventory/transfer')
+                         ->with('error', 'Transfer Request ditolak.');
     }
 
     public function cancel($id)
     {
         $tr = $this->model->find($id);
-        if ($tr && in_array($tr['status'], ['PENDING', 'APPROVED'])) {
+        if ($tr && in_array($tr['status'], ['PENDING'])) {
             $this->model->update($id, ['status' => 'CANCELLED']);
             return redirect()->to('/inventory/transfer')->with('success', 'Transfer request dibatalkan.');
         }
@@ -171,7 +226,9 @@ class TransferController extends BaseController
     public function pickingShow($id)
     {
         $pl = $this->pickingModel->getWithDetails($id);
-        if (!$pl) return redirect()->to('/inventory/picking')->with('error', 'Data tidak ditemukan.');
+        if (!$pl) {
+            return redirect()->to('/inventory/picking')->with('error', 'Data tidak ditemukan.');
+        }
 
         return view('inventory/picking/show', [
             'title' => 'Detail Picking: ' . $pl['pick_number'],
@@ -189,16 +246,13 @@ class TransferController extends BaseController
         $db = \Config\Database::connect();
         $db->transStart();
 
-        // Ambil detail picking
         $details = $this->pickingDetailModel->where('picking_list_id', $id)->findAll();
 
         foreach ($details as $d) {
-            $qty         = (float)$d['qty_picked'];
-            $fromLocId   = $d['from_location_id'];
-
-            // Ambil to_location dari transfer detail
-            $trDetail = $this->detailModel->find($d['transfer_detail_id']);
-            $toLocId  = $trDetail['to_location_id'] ?? null;
+            $qty       = (float)$d['qty_picked'];
+            $fromLocId = $d['from_location_id'];
+            $trDetail  = $this->detailModel->find($d['transfer_detail_id']);
+            $toLocId   = $trDetail['to_location_id'] ?? null;
 
             // Kurangi stok dari lokasi asal
             if ($fromLocId && $qty > 0) {
@@ -248,13 +302,11 @@ class TransferController extends BaseController
             ]);
         }
 
-        // Update picking list jadi DONE
         $this->pickingModel->update($id, [
             'status'   => 'DONE',
             'end_time' => date('Y-m-d H:i:s'),
         ]);
 
-        // Update transfer request jadi COMPLETED
         $this->model->update($pl['transfer_request_id'], ['status' => 'COMPLETED']);
 
         $db->transComplete();

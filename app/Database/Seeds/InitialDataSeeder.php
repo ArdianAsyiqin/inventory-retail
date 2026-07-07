@@ -42,6 +42,14 @@ class InitialDataSeeder extends Seeder
                 'is_active'  => true,
                 'created_at' => date('Y-m-d H:i:s'),
             ],
+            [
+                'name'       => 'Manager',
+                'email'      => 'manager@inventory.com',
+                'password'   => password_hash('manager123', PASSWORD_BCRYPT),
+                'role'       => 'manager',
+                'is_active'  => true,
+                'created_at' => date('Y-m-d H:i:s'),
+            ],
         ]);
 
         // ── Category ───────────────────────────────────────────

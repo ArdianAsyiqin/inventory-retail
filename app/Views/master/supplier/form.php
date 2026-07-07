@@ -8,6 +8,7 @@
         <span class="fw-semibold"><?= esc($title) ?></span>
     </div>
     <div class="card-body p-4">
+
         <?php if (session()->getFlashdata('errors')): ?>
             <div class="alert alert-danger">
                 <ul class="mb-0">
@@ -18,33 +19,44 @@
             </div>
         <?php endif; ?>
 
-        <?php $action = $supplier ? "/master/supplier/update/{$supplier['id']}" : '/master/supplier/store'; ?>
+        <?php
+            $action = $supplier
+                ? "/master/supplier/update/{$supplier['id']}"
+                : '/master/supplier/store';
+        ?>
+
         <form action="<?= $action ?>" method="post">
             <?= csrf_field() ?>
+
             <div class="mb-3">
                 <label class="form-label fw-semibold">Kode Supplier <span class="text-danger">*</span></label>
                 <input type="text" name="code" class="form-control"
                        value="<?= old('code', $supplier['code'] ?? '') ?>" required>
             </div>
+
             <div class="mb-3">
                 <label class="form-label fw-semibold">Nama Supplier <span class="text-danger">*</span></label>
                 <input type="text" name="name" class="form-control"
                        value="<?= old('name', $supplier['name'] ?? '') ?>" required>
             </div>
+
             <div class="mb-3">
                 <label class="form-label fw-semibold">Contact Person</label>
                 <input type="text" name="contact_person" class="form-control"
                        value="<?= old('contact_person', $supplier['contact_person'] ?? '') ?>">
             </div>
+
             <div class="mb-3">
                 <label class="form-label fw-semibold">Telepon</label>
                 <input type="text" name="phone" class="form-control"
                        value="<?= old('phone', $supplier['phone'] ?? '') ?>">
             </div>
+
             <div class="mb-3">
                 <label class="form-label fw-semibold">Alamat</label>
                 <textarea name="address" class="form-control" rows="3"><?= old('address', $supplier['address'] ?? '') ?></textarea>
             </div>
+
             <?php if ($supplier): ?>
             <div class="mb-3">
                 <label class="form-label fw-semibold">Status</label>
@@ -54,6 +66,7 @@
                 </select>
             </div>
             <?php endif; ?>
+
             <div class="d-flex gap-2 mt-4">
                 <button type="submit" class="btn btn-primary">
                     <i class="bi bi-save me-1"></i>Simpan
